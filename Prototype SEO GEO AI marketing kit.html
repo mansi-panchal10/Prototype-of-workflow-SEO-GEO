@@ -1,0 +1,704 @@
+<title>GEO Workflow Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout concept. A workbench with a step rail on the left and one working panel on the right. On a phone the rail becomes a row of tabs above the panel. */
+:root{
+  --bg:#f2f5f9; --surface:#ffffff; --surface-2:#e8edf4; --ink:#122033; --muted:#566579; --line:#d5dde8;
+  --accent:#3a56d4; --accent-ink:#ffffff; --accent-soft:#e2e7fb;
+  --good:#1b7f45; --good-soft:#dcf2e4; --warn:#8f5200; --warn-soft:#fcebc8; --bad:#b32f26; --bad-soft:#fadcd9;
+  --font-display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
+  --font-body:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c1420; --surface:#132033; --surface-2:#1a2b42; --ink:#e5ecf6; --muted:#9db0c6; --line:#2a3c56;
+    --accent:#8ea3ff; --accent-ink:#0c1420; --accent-soft:#222f5c;
+    --good:#62d18f; --good-soft:#143826; --warn:#f2b862; --warn-soft:#3b2d12; --bad:#ff8f85; --bad-soft:#44201d;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0c1420; --surface:#132033; --surface-2:#1a2b42; --ink:#e5ecf6; --muted:#9db0c6; --line:#2a3c56;
+  --accent:#8ea3ff; --accent-ink:#0c1420; --accent-soft:#222f5c;
+  --good:#62d18f; --good-soft:#143826; --warn:#f2b862; --warn-soft:#3b2d12; --bad:#ff8f85; --bad-soft:#44201d;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--font-body);padding-block:24px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.page{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:var(--font-display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(28px,4.4vw,42px);font-weight:700;letter-spacing:-.01em}
+h2{font-size:25px;font-weight:700}
+h3{font-size:16px;font-weight:700}
+p{margin:0}
+a{color:var(--accent)}
+.eyebrow{font:500 12px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lede{max-width:66ch;color:var(--muted)}
+.top{display:flex;gap:16px;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px}
+.top .lede{margin-top:8px}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.demo-note{background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:10px 12px;font-size:13px;margin-bottom:20px}
+.shell{display:grid;grid-template-columns:252px minmax(0,1fr);gap:24px;align-items:start}
+#stepper{position:sticky;top:16px}
+#stepper ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.step-btn{width:100%;display:grid;grid-template-columns:26px minmax(0,1fr) 10px;gap:10px;align-items:center;text-align:left;background:transparent;border:1px solid transparent;border-radius:8px;padding:9px 10px;color:var(--ink);font:inherit;cursor:pointer}
+.step-btn:hover{background:var(--surface-2)}
+.step-btn[aria-current="step"]{background:var(--surface);border-color:var(--line);box-shadow:inset 3px 0 0 var(--accent)}
+.step-num{font:500 13px var(--font-mono);color:var(--muted)}
+.step-label{font-weight:500;font-size:14px;line-height:1.25}
+.step-tag{display:block;font:400 11px var(--font-mono);color:var(--muted);margin-top:2px}
+.dot{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--muted)}
+.dot.done{background:var(--good);border-color:var(--good)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:24px;min-width:0}
+.step-head{display:grid;gap:8px;margin-bottom:20px}
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:8px 0 0}
+.roles div{background:var(--surface-2);border-radius:8px;padding:10px 12px;min-width:0}
+.roles dt{font:500 11px var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.roles dd{margin:0;font-size:13.5px}
+.block{display:grid;gap:12px;margin-top:22px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+.tile .k{font:500 11px var(--font-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.tile .v{font:500 26px var(--font-mono);margin-top:4px;font-variant-numeric:tabular-nums}
+.tile .s{font-size:12.5px;color:var(--muted);margin-top:2px}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+.tbl-wrap.tall{max-height:300px;overflow-y:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font:500 11px var(--font-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);text-align:left;padding:8px 10px;background:var(--surface-2);white-space:nowrap;position:sticky;top:0}
+td{padding:8px 10px;border-top:1px solid var(--line);vertical-align:top}
+td.num,th.num{text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.btn{font:500 14px var(--font-body);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:8px 12px;cursor:pointer}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.small{padding:4px 8px;font-size:12.5px}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=text],input[type=number],input[type=date],select,textarea{font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px 9px;min-width:0}
+textarea{width:100%;resize:vertical;line-height:1.5}
+label.f{display:grid;gap:4px;font-size:12.5px;color:var(--muted)}
+.mono{font-family:var(--font-mono)}
+.pill{display:inline-block;font:500 12px var(--font-mono);padding:2px 8px;border-radius:999px;white-space:nowrap}
+.pill.good{background:var(--good-soft);color:var(--good)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.neutral{background:var(--surface-2);color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{font:500 13px var(--font-body);background:var(--surface);color:var(--ink);border:0;padding:6px 12px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.bars{display:grid;gap:8px}
+.bar-row{display:grid;grid-template-columns:minmax(90px,170px) minmax(0,1fr) 120px;gap:10px;align-items:center;font-size:13.5px}
+.bar-row .name{overflow-wrap:anywhere}
+.track{height:10px;background:var(--surface-2);border-radius:5px;position:relative}
+.fill{display:block;height:10px;border-radius:5px;background:var(--accent)}
+.fill.before{background:var(--muted);opacity:.55;margin-bottom:3px}
+.bar-row .val{font:400 12.5px var(--font-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bar-row.pair .track{height:auto;background:transparent}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.note{font-size:13px;color:var(--muted)}
+.callout{border-radius:8px;padding:10px 12px;font-size:13.5px;background:var(--accent-soft)}
+.callout.warn{background:var(--warn-soft);color:var(--warn)}
+.list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.check{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:start;font-size:14px}
+.check input{margin-top:4px}
+.check .tag{font:400 11px var(--font-mono);color:var(--muted)}
+.res{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;font-size:13.5px}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px;display:grid;gap:8px;min-width:0}
+.card header{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.issues{margin:0;padding-left:18px;font-size:13px;color:var(--bad)}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:28px;padding-top:16px;border-top:1px solid var(--line)}
+.foot{margin-top:24px;font-size:12.5px;color:var(--muted)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.up{color:var(--good)} .down{color:var(--bad)}
+@media (max-width:860px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  #stepper{position:static;overflow-x:auto}
+  #stepper ol{display:flex;gap:6px}
+  .step-btn{min-width:158px;border-color:var(--line);background:var(--surface)}
+  .panel{padding:16px}
+  .bar-row{grid-template-columns:minmax(80px,110px) minmax(0,1fr) 92px}
+}
+@media (prefers-reduced-motion:no-preference){ .fill{transition:width .25s ease} }
+</style>
+
+<div class="page">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Interactive prototype</p>
+      <h1>GEO Workflow Lab</h1>
+      <p class="lede">Work through the nine steps of the SEO and GEO content workflow on a fictional brand. Change the inputs and watch the checks and the metrics update.</p>
+    </div>
+    <div class="top-actions">
+      <button class="btn" data-act="reset-sample" type="button">Reset to sample</button>
+      <button class="btn" data-act="clear-all" type="button">Clear everything</button>
+    </div>
+  </header>
+  <p class="demo-note">Demo with synthetic data for a fictional brand called BrightGrid. Nothing on this page is a real measurement. Steps that use AI in the real workflow run on simple rules here, so the page works without any AI service.</p>
+  <div class="shell">
+    <nav id="stepper" aria-label="Workflow steps"></nav>
+    <main id="panel" class="panel" tabindex="-1"></main>
+  </div>
+  <p class="foot">Based on the open-source <a href="https://github.com/mpanchal113/seo-geo-ai-marketing-kit" target="_blank" rel="noopener">seo-geo-ai-marketing-kit</a> by Mansi Panchal.</p>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- constants ---------- */
+var BRAND='BrightGrid', OWN_DOMAIN='brightgrid.example';
+var COMPETITORS=['NorthWind','VoltaCore','ChargeWorks'];
+var ENGINES=[{id:'chatgpt',label:'ChatGPT'},{id:'google-ai-overviews',label:'Google AI Overviews'},{id:'gemini',label:'Gemini'},{id:'perplexity',label:'Perplexity'},{id:'copilot',label:'Copilot'}];
+var STAGES=['awareness','consideration','decision'];
+var PERSONAS=['Facility manager','Procurement lead','Fleet manager','Finance director'];
+var MIN_ANSWERS=30;
+var GROUPS={engine:'Engine',topic:'Topic',stage:'Funnel stage'};
+var METRICS=[['inclusion','Answer inclusion rate'],['sov','Share of Voice'],['soc','Share of Citation'],['positive','Positive sentiment']];
+var STEPS=[
+  {n:1,label:'Select topics',tag:'You decide'},
+  {n:2,label:'Build the prompt set',tag:'AI suggests, you select'},
+  {n:3,label:'Measure the baseline',tag:'You log, script counts'},
+  {n:4,label:'Capture expert insight',tag:'AI extracts, expert confirms'},
+  {n:5,label:'Draft answer-first content',tag:'AI drafts, editor approves'},
+  {n:6,label:'Repurpose and check voice',tag:'AI adapts, you approve'},
+  {n:7,label:'Audit AI readiness',tag:'AI and web team'},
+  {n:8,label:'Publish and distribute',tag:'You decide'},
+  {n:9,label:'Re-measure and report',tag:'Script counts, you conclude'}
+];
+var SEED_PROMPTS=[
+ ['P01','commercial EV charging','Facility manager','awareness','What should a business consider before installing EV chargers at its sites?'],
+ ['P02','commercial EV charging','Facility manager','awareness','How do commercial EV charging stations work with a building\'s electrical system?'],
+ ['P03','commercial EV charging','Facility manager','consideration','What are the main differences between AC and DC chargers for a company car park?'],
+ ['P04','commercial EV charging','Procurement lead','consideration','Which commercial EV charging providers offer software to manage many chargers?'],
+ ['P05','commercial EV charging','Procurement lead','decision','What should I ask a supplier before signing a contract for 20 EV chargers?'],
+ ['P06','commercial EV charging','Procurement lead','decision','BrightGrid commercial charging offer and installation process'],
+ ['P07','fleet electrification costs','Fleet manager','awareness','How much does it cost to electrify a delivery fleet of 50 vehicles?'],
+ ['P08','fleet electrification costs','Fleet manager','awareness','What hidden costs come with switching a company fleet to electric vehicles?'],
+ ['P09','fleet electrification costs','Fleet manager','consideration','Is it cheaper to lease or buy electric vans for a small business fleet?'],
+ ['P10','fleet electrification costs','Finance director','consideration','How do I compare the total cost of ownership of electric and diesel vans?'],
+ ['P11','fleet electrification costs','Finance director','decision','Which companies can help plan and finance a fleet electrification project?'],
+ ['P12','fleet electrification costs','Finance director','decision','BrightGrid fleet electrification advisory service']
+].map(function(p){return {id:p[0],topic:p[1],persona:p[2],stage:p[3],text:p[4]};});
+var SAMPLE_TRANSCRIPT='Most businesses start by counting parking spaces, but the real constraint is the electrical connection to the building. A site with 20 chargers often needs between 3 and 4 weeks for the utility to approve the connection. In our projects, load management software cut the connection upgrade cost by about 30 percent. Smart charging means the chargers share the available power instead of each drawing the maximum. I believe most fleets should start with a pilot before committing. Ask every supplier for the total cost over 8 years, not only the purchase price. Maintenance contracts usually cover software updates and remote monitoring. A depot with 50 vans typically needs a power supply of 400 kilowatts at peak without load management.';
+var CHECKLIST=[
+ {id:'robots',area:'Access',label:'robots.txt does not block the AI crawlers you want'},
+ {id:'login',area:'Access',label:'The page opens without a login or a form'},
+ {id:'html',area:'Access',label:'The main text is in the HTML and does not depend on heavy scripts'},
+ {id:'sitemap',area:'Access',label:'The page is in the XML sitemap and loads quickly'},
+ {id:'url',area:'Relevance',label:'The URL describes the topic in plain words'},
+ {id:'title',area:'Relevance',label:'The title matches the question and does not start with the brand name',auto:true},
+ {id:'h2map',area:'Relevance',label:'The headings match the sub-questions (three or more headings)',auto:true},
+ {id:'schema',area:'Relevance',label:'Structured data is present and valid'},
+ {id:'first100',area:'Extraction',label:'The direct answer appears in the first 100 words',auto:true},
+ {id:'onepersec',area:'Extraction',label:'Each H2 answers one sub-question'},
+ {id:'figures',area:'Extraction',label:'Figures and specifications replace vague adjectives',auto:true},
+ {id:'tables',area:'Extraction',label:'Comparisons use tables and steps use numbered lists'},
+ {id:'dates',area:'Extraction',label:'The page shows an author, a publication date and an update date'},
+ {id:'trace',area:'Extraction',label:'Every claim is traceable to the claims register',auto:true}
+];
+var ACTIONS=[
+ {id:'pub',label:'Publish the article and note the date'},
+ {id:'hub',label:'Link the article from related pages and the topic hub'},
+ {id:'social',label:'Schedule the social, newsletter and video formats'},
+ {id:'kit',label:'Send a content kit with confirmed facts to partners and distributors'},
+ {id:'third',label:'Contact the third-party sources that AI engines already cite'},
+ {id:'profiles',label:'Update company profiles that are already listed'},
+ {id:'log',label:'Record every URL and date in the publication log'}
+];
+
+/* ---------- helpers ---------- */
+function $(s,r){return (r||document).querySelector(s);}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function escRe(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
+function pct(a,b){return b?100*a/b:0;}
+function fmt(v){return v.toFixed(1)+'%';}
+function sg(v){return (v>=0?'+':'')+v.toFixed(1);}
+function wc(t){return (String(t).trim().match(/\S+/g)||[]).length;}
+function pill(kind,text){return '<span class="pill '+kind+'">'+esc(text)+'</span>';}
+function engLabel(id){var e=ENGINES.filter(function(x){return x.id===id;})[0];return e?e.label:id;}
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+/* ---------- data and metrics ---------- */
+function genAnswers(o,seed){
+  var r=rng(seed),rows=[];
+  ENGINES.forEach(function(e){SEED_PROMPTS.forEach(function(p){
+    var brands=[];
+    if(r()<o.mention)brands.push(BRAND);
+    COMPETITORS.forEach(function(c){if(r()<0.45)brands.push(c);});
+    var other=2+Math.floor(r()*3), own=r()<o.cited?1:0, sent='not_mentioned';
+    if(brands.indexOf(BRAND)>-1)sent=r()<o.positive?'positive':'neutral';
+    rows.push({engine:e.id,prompt:p.id,topic:p.topic,stage:p.stage,brands:brands,own:own,other:other,sentiment:sent});
+  });});
+  return rows;
+}
+function metrics(rows){
+  var withBrand=0,allM=0,pos=0,cites=0,own=0;
+  rows.forEach(function(r){
+    allM+=r.brands.length;
+    if(r.brands.indexOf(BRAND)>-1){withBrand++;if(r.sentiment==='positive')pos++;}
+    cites+=r.other+r.own;own+=r.own;
+  });
+  var n=rows.length;
+  return {n:n,inclusion:pct(withBrand,n),sov:pct(withBrand,allM),soc:pct(own,cites),positive:pct(pos,withBrand)};
+}
+function groupRows(rows,key){
+  var g={},order=[];
+  rows.forEach(function(r){var k=key==='engine'?engLabel(r.engine):r[key];if(!g[k]){g[k]=[];order.push(k);}g[k].push(r);});
+  return {map:g,order:order};
+}
+
+/* ---------- claims and drafting ---------- */
+function extractClaims(text){
+  var parts=(text.match(/[^.!?]+[.!?]+/g)||[]).map(function(s){return s.trim();}).filter(Boolean);
+  return parts.map(function(s,i){
+    var type='general';
+    if(/\d|percent|%/.test(s))type='fact';
+    if(/\b(I believe|I think|should|might)\b/i.test(s))type='opinion';
+    var status=type==='opinion'?'removed':(type==='fact'?'confirmed':'check');
+    return {id:'c'+(i+1),text:s,type:type,status:status};
+  });
+}
+function confirmed(){return S.claims.filter(function(c){return c.status==='confirmed';});}
+function confirmedNumbers(){
+  var set={};confirmed().forEach(function(c){(c.text.match(/\d+(?:[.,]\d+)?/g)||[]).forEach(function(n){set[n]=1;});});
+  return set;
+}
+function targetPrompt(){return S.prompts.filter(function(p){return p.id===S.target;})[0]||S.prompts[0];}
+function genDraft(){
+  var tp=targetPrompt();
+  if(!tp)return '';
+  var cl=confirmed().map(function(c){return c.text;});
+  var direct=['Short answer for businesses planning this project.'],used=0;
+  while(used<cl.length){
+    var next=direct.concat([cl[used]]).join(' ');
+    if(wc(next)>100&&used>0)break;
+    direct.push(cl[used]);used++;
+    if(wc(direct.join(' '))>=60)break;
+  }
+  var rest=cl.slice(used),ask=[],other=[];
+  rest.forEach(function(t){(/^ask\b/i.test(t)?ask:other).push(t);});
+  var check=[],nums=[];
+  other.forEach(function(t,i){(i%2===0?check:nums).push(t);});
+  function sec(h,arr){return '## '+h+'\n'+(arr.length?arr.join(' '):'[fact needed]');}
+  return '# '+tp.text.replace(/\?$/,'')+'\n\n'+direct.join(' ')+'\n\n'+
+    sec('What to check before you decide',check)+'\n\n'+
+    sec('What the numbers look like',nums)+'\n\n'+
+    sec('What to ask a supplier',ask);
+}
+function findBanned(text){return S.rules.banned.filter(function(w){return w&&new RegExp('\\b'+escRe(w)+'\\b','i').test(text);});}
+function findComp(text){return COMPETITORS.filter(function(c){return new RegExp('\\b'+c+'\\b','i').test(text);});}
+function analyse(text){
+  var lines=text.split('\n');
+  var tl=lines.filter(function(l){return /^#\s/.test(l);})[0]||'';
+  var paras=text.split(/\n\s*\n/).map(function(p){return p.trim();}).filter(Boolean);
+  var direct=paras.filter(function(p){return !/^#/.test(p);})[0]||'';
+  var known=confirmedNumbers();
+  var nums=text.match(/\d+(?:[.,]\d+)?/g)||[],stray=[];
+  nums.forEach(function(n){if(!known[n]&&stray.indexOf(n)<0)stray.push(n);});
+  return {
+    title:tl.replace(/^#\s+/,'').trim(),direct:direct,directWords:wc(direct),
+    headings:lines.filter(function(l){return /^##\s/.test(l);}).map(function(l){return l.replace(/^##\s+/,'').trim();}),
+    markers:(text.match(/\[fact needed\]/gi)||[]).length,stray:stray,vague:findBanned(text),comp:findComp(text),words:wc(text)
+  };
+}
+function draftChecks(a){
+  return [
+    {ok:a.directWords>=60&&a.directWords<=100,label:'Direct answer length',detail:a.directWords+' words. Aim for 60 to 100.'},
+    {ok:a.markers===0,label:'Open fact markers',detail:a.markers?a.markers+' section(s) still need a confirmed fact.':'None left.'},
+    {ok:a.stray.length===0,label:'Figures that are not in the claims register',detail:a.stray.length?'Check '+a.stray.join(', ')+'.':'Every figure matches a confirmed claim.'},
+    {ok:a.vague.length===0,label:'Vague or unproven wording',detail:a.vague.length?'Found '+a.vague.join(', ')+'.':'None found.'},
+    {ok:a.comp.length===0,label:'Competitor names',detail:a.comp.length?'Found '+a.comp.join(', ')+'.':'None found.'},
+    {ok:a.headings.length>=3,label:'Headings for sub-questions',detail:a.headings.length+' headings. Aim for three or more.'}
+  ];
+}
+function genFormats(){
+  var a=analyse(S.draft);
+  if(!a.title)return {};
+  var sents=(a.direct.match(/[^.!?]+[.!?]+/g)||[a.direct]).map(function(s){return s.trim();});
+  var short=sents.slice(0,3).join(' ');
+  var heads=a.headings;
+  var slides=['Slide 1  '+a.title+'?'];
+  heads.forEach(function(h,i){slides.push('Slide '+(i+2)+'  '+h);});
+  slides.push('Slide '+(slides.length+1)+'  Read the full guide');
+  return {
+    linkedin:a.title+'?\n\n'+a.direct+'\n\nRead the full guide for the checklist to use with suppliers.',
+    carousel:slides.join('\n'),
+    exec:'I am often asked this question. '+short+'\n\nThe full guide has the supplier checklist.',
+    newsletter:a.title+'\n'+short+' Read the guide.',
+    video:'On screen text\n'+a.title+'\n\nSpoken text\n'+short
+  };
+}
+var FORMAT_LABELS={linkedin:'LinkedIn post',carousel:'Carousel outline',exec:'Executive post',newsletter:'Newsletter item',video:'Video script'};
+function checkText(text){
+  var issues=[],b=findBanned(text),c=findComp(text),known=confirmedNumbers(),stray=[];
+  if(b.length)issues.push('Unproven wording found. '+b.join(', ')+'.');
+  if(c.length)issues.push('Competitor named. '+c.join(', ')+'.');
+  var plain=text.replace(/Slide \d+/g,'');
+  (plain.match(/\d+(?:[.,]\d+)?/g)||[]).forEach(function(n){if(!known[n]&&stray.indexOf(n)<0)stray.push(n);});
+  if(stray.length)issues.push('Figure not in the claims register. '+stray.join(', ')+'.');
+  var long=(text.match(/[^.!?\n]+[.!?]+/g)||[]).filter(function(s){return wc(s)>S.rules.maxWords;}).length;
+  if(long)issues.push(long+' sentence(s) longer than '+S.rules.maxWords+' words.');
+  if(/\[fact needed\]/i.test(text))issues.push('Contains an open fact marker.');
+  return issues;
+}
+function readiness(){
+  var a=analyse(S.draft),dc=draftChecks(a),tp=targetPrompt(),res={};
+  var pw=tp?tp.text.toLowerCase().match(/[a-z]{4,}/g)||[]:[],tl=a.title.toLowerCase(),hit=pw.filter(function(w){return tl.indexOf(w)>-1;}).length;
+  res.title=!!a.title&&a.title.toLowerCase().indexOf(BRAND.toLowerCase())!==0&&hit>=3;
+  res.h2map=a.headings.length>=3;
+  res.first100=dc[0].ok;
+  res.figures=a.vague.length===0;
+  res.trace=a.stray.length===0&&a.markers===0;
+  CHECKLIST.forEach(function(c){if(!c.auto)res[c.id]=!!S.checks[c.id];});
+  return res;
+}
+
+/* ---------- state ---------- */
+var S;
+function sampleState(){
+  var claims=extractClaims(SAMPLE_TRANSCRIPT);
+  claims.forEach(function(c){if(c.type!=='opinion')c.status='confirmed';});
+  var st={
+    step:S?S.step:1,groupBy:'engine',
+    topics:[{name:'commercial EV charging',value:5,demand:4,pressure:4},{name:'fleet electrification costs',value:4,demand:5,pressure:3},{name:'company history',value:2,demand:1,pressure:1}],
+    prompts:JSON.parse(JSON.stringify(SEED_PROMPTS)),version:1,frozen:true,target:'P01',
+    baseline:genAnswers({mention:0.30,cited:0.12,positive:0.55},101),
+    followup:genAnswers({mention:0.46,cited:0.24,positive:0.62},102),
+    transcript:SAMPLE_TRANSCRIPT,claims:claims,draft:'',formats:{},
+    rules:{banned:['best','leading','revolutionary','cutting-edge','innovative','world-class'],maxWords:25},
+    checks:{robots:true,login:true,html:true,sitemap:false,url:true,schema:false,onepersec:true,tables:false,dates:false},
+    actions:{pub:true,hub:true},pubDate:new Date().toISOString().slice(0,10),showAll:false
+  };
+  S=st;
+  S.draft=genDraft();S.formats=genFormats();
+  return st;
+}
+function emptyState(){
+  S={step:S.step,groupBy:'engine',topics:[],prompts:[],version:1,frozen:false,target:'',baseline:[],followup:[],transcript:'',claims:[],draft:'',formats:{},
+    rules:{banned:['best','leading','revolutionary','cutting-edge','innovative','world-class'],maxWords:25},checks:{},actions:{},pubDate:new Date().toISOString().slice(0,10),showAll:false};
+}
+
+/* ---------- status of each step ---------- */
+function stepDone(n){
+  switch(n){
+    case 1:return S.topics.some(function(t){return t.value+t.demand+t.pressure>=11;});
+    case 2:return S.prompts.length>=10;
+    case 3:return S.baseline.length>=MIN_ANSWERS;
+    case 4:return confirmed().length>=3;
+    case 5:return !!S.draft&&draftChecks(analyse(S.draft)).every(function(c){return c.ok;});
+    case 6:var k=Object.keys(S.formats);return k.length>0&&k.every(function(x){return checkText(S.formats[x]).length===0;});
+    case 7:var r=readiness();return CHECKLIST.every(function(c){return r[c.id];});
+    case 8:return ACTIONS.every(function(a){return S.actions[a.id];});
+    case 9:return S.baseline.length>=MIN_ANSWERS&&S.followup.length>=MIN_ANSWERS;
+  }
+  return false;
+}
+
+/* ---------- shared render parts ---------- */
+function head(n,title,purpose,real,demo){
+  return '<div class="step-head"><p class="eyebrow">Step '+n+' of 9</p><h2>'+title+'</h2><p class="lede">'+purpose+'</p>'+
+  '<dl class="roles"><div><dt>In the real workflow</dt><dd>'+real+'</dd></div><div><dt>In this demo</dt><dd>'+demo+'</dd></div></dl></div>';
+}
+function navBtns(n){
+  return '<div class="nav">'+(n>1?'<button class="btn" type="button" data-act="goto" data-step="'+(n-1)+'">Back</button>':'<span></span>')+
+  (n<9?'<button class="btn primary" type="button" data-act="goto" data-step="'+(n+1)+'">Next step</button>':'<span></span>')+'</div>';
+}
+function tiles(m,prev){
+  var list=[['Answers',String(m.n),'logged'],['Answer inclusion',fmt(m.inclusion),'answers that name '+BRAND],['Share of Voice',fmt(m.sov),'of all brand mentions'],['Share of Citation',fmt(m.soc),'of all cited sources'],['Positive sentiment',fmt(m.positive),'when '+BRAND+' is named']];
+  return '<div class="tiles">'+list.map(function(t){return '<div class="tile"><div class="k">'+t[0]+'</div><div class="v">'+t[1]+'</div><div class="s">'+t[2]+'</div></div>';}).join('')+'</div>';
+}
+function groupSeg(){
+  return '<div class="seg" role="group" aria-label="Break down by">'+Object.keys(GROUPS).map(function(k){return '<button type="button" data-act="groupby" data-k="'+k+'" aria-pressed="'+(S.groupBy===k)+'">'+GROUPS[k]+'</button>';}).join('')+'</div>';
+}
+function barsFor(rows){
+  var g=groupRows(rows,S.groupBy);
+  if(!g.order.length)return '<p class="note">No answers logged yet.</p>';
+  return '<div class="bars">'+g.order.map(function(k){var m=metrics(g.map[k]);return '<div class="bar-row"><span class="name">'+esc(k)+'</span><span class="track"><span class="fill" style="width:'+m.inclusion.toFixed(1)+'%"></span></span><span class="val">'+fmt(m.inclusion)+' of '+m.n+'</span></div>';}).join('')+'</div>';
+}
+function logger(target){
+  var rows=S[target];
+  var optsE=ENGINES.map(function(e){return '<option value="'+e.id+'">'+e.label+'</option>';}).join('');
+  var optsP=S.prompts.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.id)+' '+esc(p.text.slice(0,48))+(p.text.length>48?'...':'')+'</option>';}).join('');
+  var brands=[BRAND].concat(COMPETITORS).map(function(b){return '<label class="check" style="grid-template-columns:20px auto"><input type="checkbox" name="brand" value="'+b+'"> <span>'+b+'</span></label>';}).join('');
+  var form=S.prompts.length?
+   '<form data-form="log" data-target="'+target+'" class="block" style="margin-top:0"><div class="row">'+
+   '<label class="f">Engine<select name="engine" id="'+target+'-engine">'+optsE+'</select></label>'+
+   '<label class="f" style="flex:1;min-width:200px">Prompt<select name="prompt" id="'+target+'-prompt" style="width:100%">'+optsP+'</select></label>'+
+   '<label class="f">Other sources cited<input type="number" name="other" min="0" max="10" value="2" style="width:90px"></label>'+
+   '<label class="f">Sentiment toward '+BRAND+'<select name="sentiment"><option value="positive">Positive</option><option value="neutral">Neutral</option><option value="negative">Negative</option></select></label></div>'+
+   '<div class="row" style="align-items:center"><span class="note">Brands named in the answer</span>'+brands+
+   '<label class="check" style="grid-template-columns:20px auto"><input type="checkbox" name="own"> <span>Cites '+OWN_DOMAIN+'</span></label>'+
+   '<button class="btn primary" type="submit">Add answer</button></div></form>':'<p class="note">Add prompts in step 2 before logging answers.</p>';
+  var shown=S.showAll?rows.slice().reverse():rows.slice(-8).reverse();
+  var tbl=rows.length?'<div class="tbl-wrap'+(S.showAll?' tall':'')+'"><table><thead><tr><th>Engine</th><th>Prompt</th><th>Brands named</th><th class="num">Own</th><th class="num">Other</th><th>Sentiment</th></tr></thead><tbody>'+
+   shown.map(function(r){return '<tr><td>'+esc(engLabel(r.engine))+'</td><td class="mono">'+esc(r.prompt)+'</td><td>'+(r.brands.map(esc).join(', ')||'none')+'</td><td class="num">'+r.own+'</td><td class="num">'+r.other+'</td><td>'+esc(r.sentiment.replace('_',' '))+'</td></tr>';}).join('')+'</tbody></table></div>'+
+   '<div class="row"><span class="note">'+(S.showAll?'Showing all '+rows.length+' answers.':'Showing the latest '+Math.min(8,rows.length)+' of '+rows.length+' answers.')+'</span>'+
+   (rows.length>8?'<button class="btn small" type="button" data-act="toggle-all">'+(S.showAll?'Show latest only':'Show all')+'</button>':'')+'</div>':'<p class="note">No answers logged yet.</p>';
+  var btns='<div class="row"><button class="btn" type="button" data-act="load-sample" data-target="'+target+'">Load 60 sample answers</button><button class="btn" type="button" data-act="clear-log" data-target="'+target+'">Clear this log</button></div>';
+  return '<div class="block">'+form+btns+tbl+'</div>';
+}
+
+/* ---------- steps ---------- */
+function step1(){
+  var rows=S.topics.map(function(t,i){
+    var tot=t.value+t.demand+t.pressure,d=tot>=11?['good','Track']:(tot<7?['bad','Skip']:['warn','Review']);
+    var sel=['value','demand','pressure'].map(function(f){return '<td><select id="topic-'+i+'-'+f+'" data-bind="topic" data-i="'+i+'" data-f="'+f+'" aria-label="'+f+' score for '+esc(t.name)+'">'+[1,2,3,4,5].map(function(n){return '<option'+(n===t[f]?' selected':'')+'>'+n+'</option>';}).join('')+'</select></td>';}).join('');
+    return '<tr><td>'+esc(t.name)+'</td>'+sel+'<td class="num">'+tot+'</td><td>'+pill(d[0],d[1])+'</td><td><button class="btn small ghost" type="button" data-act="topic-remove" data-i="'+i+'">Remove</button></td></tr>';
+  }).join('');
+  return head(1,'Select topics','Choose the few subjects where visibility in AI answers matters most. Score each topic from 1 to 5 on three criteria.',
+   'AI can suggest candidate topics from a product list. A person with business knowledge scores them.','Change any score and the decision updates. Totals of 11 or more are tracked, totals below 7 are skipped.')+
+  '<div class="tbl-wrap"><table><thead><tr><th>Topic</th><th>Business value</th><th>Real demand</th><th>Competitive pressure</th><th class="num">Total</th><th>Decision</th><th></th></tr></thead><tbody>'+(rows||'<tr><td colspan="7" class="note">No topics yet. Add one below.</td></tr>')+'</tbody></table></div>'+
+  '<form data-form="topic" class="block"><div class="row"><label class="f" style="flex:1;min-width:220px">New topic<input type="text" name="name" id="topic-new" placeholder="for example warehouse solar panels" required></label><button class="btn primary" type="submit">Add topic</button></div></form>'+
+  '<p class="note" style="margin-top:12px">Start with three to five topics. A small set is easier to measure and improve.</p>'+navBtns(1);
+}
+function step2(){
+  var rows=S.prompts.map(function(p,i){return '<tr><td class="mono">'+esc(p.id)+'</td><td>'+esc(p.topic)+'</td><td>'+esc(p.persona)+'</td><td>'+esc(p.stage)+'</td><td>'+esc(p.text)+'</td><td>'+(S.frozen?'':'<button class="btn small ghost" type="button" data-act="prompt-remove" data-i="'+i+'">Remove</button>')+'</td></tr>';}).join('');
+  var topics=[];S.prompts.forEach(function(p){if(topics.indexOf(p.topic)<0)topics.push(p.topic);});
+  var bal=topics.map(function(t){
+    var cells=STAGES.map(function(s){var c=S.prompts.filter(function(p){return p.topic===t&&p.stage===s;}).length;return '<span style="display:flex;gap:6px;align-items:center">'+esc(s)+' '+pill(c>=2?'good':'warn',String(c))+'</span>';}).join('');
+    return '<div class="row" style="align-items:center"><strong style="min-width:200px">'+esc(t)+'</strong>'+cells+'</div>';
+  }).join('');
+  var topicOpts=S.topics.map(function(t){return '<option>'+esc(t.name)+'</option>';}).join('');
+  var form=S.frozen?
+   '<div class="callout">Prompt set v'+S.version+' is frozen. Prompts stay the same between the baseline and the follow-up. <button class="btn small" type="button" data-act="newversion">Start v'+(S.version+1)+'</button></div>':
+   '<form data-form="prompt" class="block"><div class="row"><label class="f">Topic<select name="topic" id="p-topic">'+topicOpts+'</select></label>'+
+   '<label class="f">Persona<select name="persona">'+PERSONAS.map(function(p){return '<option>'+p+'</option>';}).join('')+'</select></label>'+
+   '<label class="f">Stage<select name="stage">'+STAGES.map(function(s){return '<option>'+s+'</option>';}).join('')+'</select></label>'+
+   '<label class="f" style="flex:1;min-width:240px">Prompt written as a buyer would type it<input type="text" name="text" id="p-text" required></label>'+
+   '<button class="btn primary" type="submit">Add prompt</button></div></form>'+
+   '<div class="row"><button class="btn" type="button" data-act="freeze"'+(S.prompts.length?'':' disabled')+'>Freeze prompt set v'+S.version+'</button></div>';
+  return head(2,'Build the prompt set','Write the fixed list of questions asked to the AI engines. The prompt is the unit of measurement and topics only group prompts.',
+   'AI generates variations and clusters similar questions. A person removes prompts no buyer would ask.','Add prompts, watch the balance across funnel stages, then freeze the set so later runs stay comparable.')+
+  '<div class="tbl-wrap tall"><table><thead><tr><th>ID</th><th>Topic</th><th>Persona</th><th>Stage</th><th>Prompt</th><th></th></tr></thead><tbody>'+(rows||'<tr><td colspan="6" class="note">No prompts yet.</td></tr>')+'</tbody></table></div>'+
+  '<div class="block"><h3>Balance across the funnel</h3>'+(bal||'<p class="note">Add prompts to see the balance.</p>')+'<p class="note">Aim for at least two prompts per stage for each topic.</p></div>'+
+  '<div class="block">'+form+'</div>'+navBtns(2);
+}
+function step3(){
+  var m=metrics(S.baseline);
+  return head(3,'Measure the baseline','Record how often AI engines mention and cite the brand today. Every later result is compared with this baseline.',
+   'A person runs each prompt on each engine and logs the answer. The script then counts mentions, citations and sentiment.','Log an answer with the form, or load 60 sample answers. The tiles and bars update at once.')+
+  '<div class="block">'+tiles(m)+
+  (m.n&&m.n<MIN_ANSWERS?'<div class="callout warn">Only '+m.n+' answers logged. Results from fewer than '+MIN_ANSWERS+' answers are unstable.</div>':'')+'</div>'+
+  '<div class="block"><div class="row" style="justify-content:space-between"><h3>Answer inclusion rate</h3>'+groupSeg()+'</div>'+barsFor(S.baseline)+'</div>'+
+  '<div class="block"><h3>Answer log for the baseline</h3>'+logger('baseline')+'</div>'+navBtns(3);
+}
+function step4(){
+  var rows=S.claims.map(function(c,i){
+    var st={confirmed:['good','Confirmed'],check:['warn','Needs check'],removed:['neutral','Removed']}[c.status];
+    return '<tr><td class="mono">'+esc(c.id)+'</td><td>'+esc(c.text)+'</td><td>'+pill('neutral',c.type)+'</td><td><button class="btn small" type="button" data-act="claim-cycle" data-i="'+i+'" title="Click to change the status">'+st[1]+'</button></td></tr>';
+  }).join('');
+  var n=confirmed().length;
+  return head(4,'Capture expert insight','Turn an expert interview into a register of claims. Only claims the expert confirms can be used in the content.',
+   'AI transcribes the interview and extracts every claim, figure and opinion. The expert confirms each one.','Paste a transcript and sort the sentences with simple rules. Click a status to confirm, flag or remove a claim.')+
+  '<div class="block"><label class="f" for="transcript">Interview transcript (sample text)</label><textarea id="transcript" data-bind="transcript" rows="8">'+esc(S.transcript)+'</textarea>'+
+  '<div class="row"><button class="btn primary" type="button" data-act="extract">Extract claims</button><span class="note">Sentences with figures are marked as facts. Sentences with words such as "I believe" are marked as opinions and removed.</span></div></div>'+
+  '<div class="block"><div class="row" style="justify-content:space-between"><h3>Claims register</h3>'+pill(n>=3?'good':'warn',n+' confirmed')+'</div>'+
+  '<div class="tbl-wrap"><table><thead><tr><th>ID</th><th>Claim</th><th>Type</th><th>Status</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4" class="note">No claims yet. Extract them from a transcript.</td></tr>')+'</tbody></table></div></div>'+navBtns(4);
+}
+function draftChecksHtml(){
+  var a=analyse(S.draft);
+  if(!S.draft.trim())return '<p class="note">Generate or write a draft to see the checks.</p>';
+  return '<ul class="list">'+draftChecks(a).map(function(c){return '<li class="res">'+pill(c.ok?'good':'bad',c.ok?'Pass':'Fix')+'<span><strong>'+esc(c.label)+'</strong><br><span class="note">'+esc(c.detail)+'</span></span></li>';}).join('')+'</ul>';
+}
+function step5(){
+  var opts=S.prompts.map(function(p){return '<option value="'+esc(p.id)+'"'+(p.id===S.target?' selected':'')+'>'+esc(p.id)+'  '+esc(p.text)+'</option>';}).join('');
+  return head(5,'Draft answer-first content','Write a page that gives the direct answer immediately and supports it with confirmed facts.',
+   'AI drafts from the confirmed claims only. An editor checks facts, tone and structure, and the expert approves.','The draft is built from your confirmed claims. Edit it and the checks on the right update as you type.')+
+  '<div class="block"><div class="row"><label class="f" style="flex:1;min-width:240px">Target prompt<select id="target" data-bind="target" style="width:100%">'+opts+'</select></label>'+
+  '<button class="btn primary" type="button" data-act="gen-draft">Generate draft from '+confirmed().length+' confirmed claims</button></div></div>'+
+  '<div class="block cols"><div><label class="f" for="draft">Draft</label><textarea id="draft" data-bind="draft" rows="18" style="font-family:var(--font-mono);font-size:13px">'+esc(S.draft)+'</textarea></div>'+
+  '<div><h3>Checks</h3><div id="draft-checks" style="margin-top:10px">'+draftChecksHtml()+'</div></div></div>'+navBtns(5);
+}
+function fmtCard(k){
+  var t=S.formats[k]||'',iss=checkText(t);
+  return '<div class="card" data-card="'+k+'"><header><h3>'+FORMAT_LABELS[k]+'</h3><span id="fres-'+k+'">'+fmtRes(iss)+'</span></header>'+
+  '<textarea id="fmt-'+k+'" data-bind="fmt" data-k="'+k+'" rows="'+(k==='linkedin'||k==='exec'?7:5)+'" aria-label="'+FORMAT_LABELS[k]+'">'+esc(t)+'</textarea><div id="fiss-'+k+'">'+fmtIss(iss)+'</div></div>';
+}
+function fmtRes(iss){return pill(iss.length?'bad':'good',iss.length?'Fix needed':'Passes');}
+function fmtIss(iss){return iss.length?'<ul class="issues">'+iss.map(function(i){return '<li>'+esc(i)+'</li>';}).join('')+'</ul>':'';}
+function rateHtml(){
+  var k=Object.keys(S.formats),p=k.filter(function(x){return checkText(S.formats[x]).length===0;}).length;
+  return '<div class="tile"><div class="k">First-time compliance</div><div class="v">'+(k.length?fmt(pct(p,k.length)):'0.0%')+'</div><div class="s">'+p+' of '+k.length+' formats pass the checker</div></div>';
+}
+function step6(){
+  var keys=Object.keys(FORMAT_LABELS);
+  return head(6,'Repurpose and check the brand voice','Turn the approved article into the formats an audience reads, and keep one voice across all of them.',
+   'AI adapts the article into formats and flags deviations from the voice rules. A person approves every format.','Formats are built from your draft with templates. Edit a format or a rule and the checker runs again.')+
+  '<div class="block"><h3>Brand voice rules</h3><div class="row"><label class="f" style="flex:1;min-width:260px">Words the brand does not use, separated by commas<input type="text" id="banned" data-bind="banned" value="'+esc(S.rules.banned.join(', '))+'" style="width:100%"></label>'+
+  '<label class="f">Longest sentence in words<input type="number" id="maxwords" data-bind="maxwords" min="8" max="60" value="'+S.rules.maxWords+'" style="width:90px"></label>'+
+  '<button class="btn" type="button" data-act="gen-formats">Rebuild formats from the draft</button></div>'+
+  '<p class="note">The checker also flags competitor names, figures that are not in the claims register and open fact markers.</p></div>'+
+  '<div class="block"><div class="tiles" id="rate">'+rateHtml()+'</div></div>'+
+  '<div class="block">'+(keys.every(function(k){return S.formats[k];})?'<div class="cols">'+keys.map(fmtCard).join('')+'</div>':'<p class="note">Write a draft in step 5 to build the formats.</p>')+'</div>'+navBtns(6);
+}
+function step7(){
+  var r=readiness(),areas=['Access','Relevance','Extraction'];
+  var html=areas.map(function(a){
+    var items=CHECKLIST.filter(function(c){return c.area===a;}),pass=items.filter(function(c){return r[c.id];}).length;
+    return '<div class="block"><div class="row" style="justify-content:space-between"><h3>'+a+'</h3>'+pill(pass===items.length?'good':'warn',pass+' of '+items.length)+'</div><ul class="list">'+
+    items.map(function(c){return '<li class="check"><input type="checkbox" id="chk-'+c.id+'"'+(r[c.id]?' checked':'')+(c.auto?' disabled':' data-bind="check" data-id="'+c.id+'"')+'><label for="chk-'+c.id+'">'+esc(c.label)+'</label><span class="tag">'+(c.auto?'from your draft':'manual')+'</span></li>';}).join('')+'</ul></div>';
+  }).join('');
+  var fails=[];areas.forEach(function(a){CHECKLIST.filter(function(c){return c.area===a&&!r[c.id];}).forEach(function(c){fails.push(a+'. '+c.label);});});
+  var total=CHECKLIST.filter(function(c){return r[c.id];}).length;
+  return head(7,'Audit AI readiness','Check whether AI engines can reach the page, see that it answers the question and extract a precise answer.',
+   'AI reviews the content checks. The web team verifies crawler access, speed and structured data.','Items marked "from your draft" are read from the draft in step 5. Tick the manual ones as your web team confirms them.')+
+  '<div class="block"><div class="tiles"><div class="tile"><div class="k">Checks passed</div><div class="v">'+total+' of '+CHECKLIST.length+'</div><div class="s">'+(fails.length?'Fix access first, then relevance, then extraction':'The page passes every check')+'</div></div></div></div>'+
+  html+
+  (fails.length?'<div class="block"><h3>Fix in this order</h3><ol class="list" style="padding-left:20px;list-style:decimal">'+fails.map(function(f){return '<li>'+esc(f)+'</li>';}).join('')+'</ol></div>':'')+navBtns(7);
+}
+function addDays(d,n){var x=new Date(d+'T00:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10);}
+function step8(){
+  var done=ACTIONS.filter(function(a){return S.actions[a.id];}).length;
+  return head(8,'Publish and distribute','Put the content where buyers and AI engines can find it, and build signals from other sources.',
+   'AI drafts the partner kit and outreach messages. A person decides who to contact and keeps every statement true.','Tick each action as you complete it. The follow-up window is calculated from the publication date.')+
+  '<div class="block"><div class="row"><label class="f">Publication date<input type="date" id="pubdate" data-bind="pubdate" value="'+esc(S.pubDate)+'"></label>'+
+  '<div class="tile" style="min-width:260px"><div class="k">Run the follow-up between</div><div class="v" style="font-size:18px">'+esc(S.pubDate?addDays(S.pubDate,28):'')+' and '+esc(S.pubDate?addDays(S.pubDate,42):'')+'</div><div class="s">Four to six weeks after publication</div></div></div></div>'+
+  '<div class="block"><div class="row" style="justify-content:space-between"><h3>Actions</h3>'+pill(done===ACTIONS.length?'good':'warn',done+' of '+ACTIONS.length+' done')+'</div><ul class="list">'+
+  ACTIONS.map(function(a){return '<li class="check"><input type="checkbox" id="act-'+a.id+'" data-bind="action" data-id="'+a.id+'"'+(S.actions[a.id]?' checked':'')+'><label for="act-'+a.id+'">'+esc(a.label)+'</label><span></span></li>';}).join('')+'</ul>'+
+  '<p class="note">Never write reviews or testimonials in the name of people who did not write them.</p></div>'+navBtns(8);
+}
+function compareRows(){
+  var g1=groupRows(S.baseline,S.groupBy),g2=groupRows(S.followup,S.groupBy),keys=g1.order.filter(function(k){return g2.map[k];}),out=[];
+  keys.forEach(function(k){var a=metrics(g1.map[k]),b=metrics(g2.map[k]);METRICS.forEach(function(mm){out.push({g:k,metric:mm[1],before:a[mm[0]],after:b[mm[0]]});});});
+  return out;
+}
+function summaryText(){
+  var b=metrics(S.baseline),f=metrics(S.followup);
+  if(!b.n||!f.n)return 'Log answers for both runs to see a comparison.';
+  var lines=[];
+  lines.push('Across '+b.n+' baseline answers and '+f.n+' follow-up answers, answer inclusion moved from '+fmt(b.inclusion)+' to '+fmt(f.inclusion)+' ('+sg(f.inclusion-b.inclusion)+' points). Share of Voice moved from '+fmt(b.sov)+' to '+fmt(f.sov)+' ('+sg(f.sov-b.sov)+' points), Share of Citation from '+fmt(b.soc)+' to '+fmt(f.soc)+' ('+sg(f.soc-b.soc)+' points) and positive sentiment from '+fmt(b.positive)+' to '+fmt(f.positive)+' ('+sg(f.positive-b.positive)+' points).');
+  var g1=groupRows(S.baseline,'engine'),g2=groupRows(S.followup,'engine'),d=[];
+  g1.order.forEach(function(k){if(g2.map[k])d.push({k:k,v:metrics(g2.map[k]).inclusion-metrics(g1.map[k]).inclusion});});
+  if(d.length>1){d.sort(function(x,y){return y.v-x.v;});lines.push('By engine, the largest change in answer inclusion was on '+d[0].k+' ('+sg(d[0].v)+' points) and the smallest on '+d[d.length-1].k+' ('+sg(d[d.length-1].v)+' points).');}
+  if(b.n<MIN_ANSWERS||f.n<MIN_ANSWERS)lines.push('At least one run has fewer than '+MIN_ANSWERS+' answers, so the figures are unstable.');
+  return lines.join(' ');
+}
+function reportText(){
+  var rows=compareRows(),md='# AI search visibility report\n\nBrand '+BRAND+'. Synthetic demo data.\n\n'+summaryText()+'\n\n| '+GROUPS[S.groupBy]+' | Metric | Baseline | Follow-up | Change (points) |\n|---|---|---|---|---|\n';
+  rows.forEach(function(r){md+='| '+r.g+' | '+r.metric+' | '+fmt(r.before)+' | '+fmt(r.after)+' | '+sg(r.after-r.before)+' |\n';});
+  md+='\n## What this does and does not show\n\n- The figures describe visibility in AI answers on this prompt set and these engines.\n- Competitor content, engine updates and other activity can also move the numbers.\n- The change is an observation and not proof that the content caused it.\n';
+  return md;
+}
+function step9(){
+  var b=metrics(S.baseline),f=metrics(S.followup),rows=compareRows();
+  var tl=METRICS.map(function(mm){var dv=f[mm[0]]-b[mm[0]];return '<div class="tile"><div class="k">'+mm[1]+'</div><div class="v">'+fmt(f[mm[0]])+'</div><div class="s">from '+fmt(b[mm[0]])+' <span class="'+(dv>=0?'up':'down')+'">('+sg(dv)+' points)</span></div></div>';}).join('');
+  var g1=groupRows(S.baseline,S.groupBy),g2=groupRows(S.followup,S.groupBy);
+  var pair=g1.order.filter(function(k){return g2.map[k];}).map(function(k){var x=metrics(g1.map[k]).inclusion,y=metrics(g2.map[k]).inclusion;return '<div class="bar-row pair"><span class="name">'+esc(k)+'</span><span class="track"><span class="fill before" style="width:'+x.toFixed(1)+'%"></span><span class="fill" style="width:'+y.toFixed(1)+'%"></span></span><span class="val">'+fmt(x)+' to '+fmt(y)+'</span></div>';}).join('');
+  var tr=rows.map(function(r){var dv=r.after-r.before;return '<tr><td>'+esc(r.g)+'</td><td>'+esc(r.metric)+'</td><td class="num">'+fmt(r.before)+'</td><td class="num">'+fmt(r.after)+'</td><td class="num '+(dv>=0?'up':'down')+'">'+sg(dv)+'</td></tr>';}).join('');
+  return head(9,'Re-measure and report','Run the same prompts again, compare with the baseline and decide what to do next.',
+   'The script compares the two logs. AI drafts a summary from the numbers. A person checks every figure and writes the conclusion.','The follow-up log is loaded with sample answers. Add or clear answers and the comparison and report update.')+
+  '<div class="block">'+(b.n&&f.n?'<div class="tiles">'+tl+'</div>':'<p class="note">Log answers for both runs to see the comparison.</p>')+
+  (b.n&&b.n<MIN_ANSWERS||f.n&&f.n<MIN_ANSWERS?'<div class="callout warn">At least one run has fewer than '+MIN_ANSWERS+' answers. Results from small samples are unstable.</div>':'')+'</div>'+
+  (rows.length?'<div class="block"><div class="row" style="justify-content:space-between"><h3>Answer inclusion rate, baseline and follow-up</h3>'+groupSeg()+'</div><div class="legend"><span><i style="background:var(--muted);opacity:.55"></i>Baseline</span><span><i style="background:var(--accent)"></i>Follow-up</span></div><div class="bars">'+pair+'</div></div>'+
+  '<div class="block"><h3>Full comparison</h3><div class="tbl-wrap tall"><table><thead><tr><th>'+GROUPS[S.groupBy]+'</th><th>Metric</th><th class="num">Baseline</th><th class="num">Follow-up</th><th class="num">Change (points)</th></tr></thead><tbody>'+tr+'</tbody></table></div></div>':'')+
+  '<div class="block"><h3>Written summary</h3><p>'+esc(summaryText())+'</p><div class="callout">This shows what changed. It does not show why. Competitor content, engine updates and other activity can also move these numbers.</div></div>'+
+  '<div class="block"><h3>Follow-up answer log</h3>'+logger('followup')+'</div>'+
+  '<div class="block"><div class="row" style="justify-content:space-between"><h3>Report</h3><button class="btn" type="button" data-act="copy-report" id="copy-btn">Copy report</button></div><textarea id="report" rows="10" readonly style="font-family:var(--font-mono);font-size:12.5px">'+esc(reportText())+'</textarea></div>'+navBtns(9);
+}
+
+/* ---------- render ---------- */
+function renderStepper(){
+  $('#stepper').innerHTML='<ol>'+STEPS.map(function(s){
+    return '<li><button class="step-btn" type="button" data-act="goto" data-step="'+s.n+'"'+(S.step===s.n?' aria-current="step"':'')+'><span class="step-num">'+String(s.n).padStart(2,'0')+'</span><span><span class="step-label">'+s.label+'</span><span class="step-tag">'+s.tag+'</span></span><span class="dot'+(stepDone(s.n)?' done':'')+'" title="'+(stepDone(s.n)?'Complete':'Not complete')+'"></span></button></li>';
+  }).join('')+'</ol>';
+}
+function render(){
+  var id=document.activeElement&&document.activeElement.id;
+  var fns=[null,step1,step2,step3,step4,step5,step6,step7,step8,step9];
+  $('#panel').innerHTML=fns[S.step]();
+  renderStepper();
+  if(id){var el=document.getElementById(id);if(el&&el.focus)el.focus({preventScroll:true});}
+}
+function go(n,scroll){
+  S.step=Math.max(1,Math.min(9,n));
+  try{history.replaceState(null,'','#step-'+S.step);}catch(e){}
+  render();
+  if(scroll){var p=$('#panel');if(p&&p.scrollIntoView)p.scrollIntoView({block:'start'});}
+}
+function refreshChecks(){
+  var dc=$('#draft-checks');if(dc)dc.innerHTML=draftChecksHtml();
+  renderStepper();
+}
+function refreshFormats(){
+  Object.keys(S.formats).forEach(function(k){
+    var iss=checkText(S.formats[k]),r=$('#fres-'+k),i=$('#fiss-'+k);
+    if(r)r.innerHTML=fmtRes(iss);if(i)i.innerHTML=fmtIss(iss);
+  });
+  var rt=$('#rate');if(rt)rt.innerHTML=rateHtml();
+  renderStepper();
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-act]');if(!t)return;
+  var a=t.dataset.act;
+  if(a==='goto')go(parseInt(t.dataset.step,10),true);
+  else if(a==='reset-sample'){sampleState();render();}
+  else if(a==='clear-all'){emptyState();render();}
+  else if(a==='topic-remove'){S.topics.splice(+t.dataset.i,1);render();}
+  else if(a==='prompt-remove'){S.prompts.splice(+t.dataset.i,1);render();}
+  else if(a==='freeze'){S.frozen=true;render();}
+  else if(a==='newversion'){S.version++;S.frozen=false;render();}
+  else if(a==='groupby'){S.groupBy=t.dataset.k;render();}
+  else if(a==='toggle-all'){S.showAll=!S.showAll;render();}
+  else if(a==='load-sample'){var tg=t.dataset.target;S[tg]=tg==='baseline'?genAnswers({mention:0.30,cited:0.12,positive:0.55},101):genAnswers({mention:0.46,cited:0.24,positive:0.62},102);render();}
+  else if(a==='clear-log'){S[t.dataset.target]=[];render();}
+  else if(a==='extract'){S.claims=extractClaims(S.transcript);render();}
+  else if(a==='claim-cycle'){var c=S.claims[+t.dataset.i],o=['check','confirmed','removed'];c.status=o[(o.indexOf(c.status)+1)%3];render();}
+  else if(a==='gen-draft'){S.draft=genDraft();S.formats=genFormats();render();}
+  else if(a==='gen-formats'){S.formats=genFormats();render();}
+  else if(a==='copy-report'){
+    var ta=$('#report'),txt=ta.value,btn=$('#copy-btn');
+    function fallback(){ta.focus();ta.select();btn.textContent='Selected. Press Ctrl+C to copy';}
+    try{navigator.clipboard.writeText(txt).then(function(){btn.textContent='Copied';},fallback);}catch(err){fallback();}
+  }
+});
+document.addEventListener('input',function(e){
+  var el=e.target,b=el.dataset&&el.dataset.bind;if(!b)return;
+  if(b==='transcript')S.transcript=el.value;
+  else if(b==='draft'){S.draft=el.value;refreshChecks();}
+  else if(b==='fmt'){S.formats[el.dataset.k]=el.value;refreshFormats();}
+  else if(b==='banned'){S.rules.banned=el.value.split(',').map(function(x){return x.trim();}).filter(Boolean);refreshFormats();}
+  else if(b==='maxwords'){S.rules.maxWords=Math.max(1,parseInt(el.value,10)||25);refreshFormats();}
+  else if(b==='pubdate'){S.pubDate=el.value;var p=$('#panel');var keep=el.id;render();var n=document.getElementById(keep);if(n)n.focus();}
+});
+document.addEventListener('change',function(e){
+  var el=e.target,b=el.dataset&&el.dataset.bind;if(!b)return;
+  if(b==='topic'){S.topics[+el.dataset.i][el.dataset.f]=parseInt(el.value,10);render();}
+  else if(b==='target'){S.target=el.value;}
+  else if(b==='check'){S.checks[el.dataset.id]=el.checked;render();}
+  else if(b==='action'){S.actions[el.dataset.id]=el.checked;render();}
+});
+document.addEventListener('submit',function(e){
+  var f=e.target.closest('form[data-form]');if(!f)return;
+  e.preventDefault();
+  var kind=f.dataset.form,fd=new FormData(f);
+  if(kind==='topic'){var n=String(fd.get('name')||'').trim();if(n){S.topics.push({name:n,value:3,demand:3,pressure:3});render();}}
+  else if(kind==='prompt'){
+    var txt=String(fd.get('text')||'').trim();if(!txt)return;
+    var num=S.prompts.length+1;
+    S.prompts.push({id:'P'+(num<10?'0':'')+num,topic:fd.get('topic'),persona:fd.get('persona'),stage:fd.get('stage'),text:txt});
+    if(!S.target)S.target=S.prompts[0].id;render();
+  }
+  else if(kind==='log'){
+    var tg=f.dataset.target,pr=S.prompts.filter(function(p){return p.id===fd.get('prompt');})[0];if(!pr)return;
+    var brands=fd.getAll('brand'),sent=brands.indexOf(BRAND)>-1?String(fd.get('sentiment')):'not_mentioned';
+    S[tg].push({engine:String(fd.get('engine')),prompt:pr.id,topic:pr.topic,stage:pr.stage,brands:brands,own:fd.get('own')?1:0,other:Math.max(0,parseInt(fd.get('other'),10)||0),sentiment:sent});
+    render();
+  }
+});
+window.addEventListener('hashchange',function(){var m=/^#step-(\d)$/.exec(location.hash);if(m)go(parseInt(m[1],10),false);});
+
+/* ---------- start ---------- */
+sampleState();
+var m0=/^#step-(\d)$/.exec(location.hash);
+S.step=m0?Math.max(1,Math.min(9,parseInt(m0[1],10))):1;
+render();
+})();
+</script>
